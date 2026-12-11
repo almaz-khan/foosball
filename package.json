@@ -28,19 +28,19 @@
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
-    "oauth4webapi": "3.8.8",
-    "postgres": "^3.4.9"
+    "oauth4webapi": "3.8.9",
+    "postgres": "^4.3.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.64.1",
-    "@sveltejs/adapter-node": "^6.0.1",
-    "@sveltejs/kit": "^3.1.1",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "@types/bun": "^1.4.4",
+    "@playwright/test": "^1.66.0",
+    "@sveltejs/adapter-node": "^6.0.7",
+    "@sveltejs/kit": "^3.5.2",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/bun": "^1.4.5",
     "drizzle-kit": "^0.31.11",
-    "svelte": "^5.57.3",
-    "svelte-check": "^4.7.7",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
     "typescript": "^6.0.3",
-    "vite": "^8.3.5"
+    "vite": "^8.4.2"
   }
 }
