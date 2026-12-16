@@ -3,11 +3,15 @@
 # (migrations, orgs, invites, members, the Mongo import).
 
 FROM oven/bun:1.3.14-slim AS build
+COPY --from=node:24-slim /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 COPY . .
-RUN bun run build
+# Vite runs under Node, not Bun: with no node in the slim image Bun runs it
+# itself, and loading Tailwind's native module crashes Bun with SIGILL on
+# Railway's builders.
+RUN node node_modules/vite/bin/vite.js build
 
 FROM oven/bun:1.3.14-slim
 WORKDIR /app
