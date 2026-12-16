@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { sideOf, type GameView } from '#lib/game-view.ts';
 
 	let { game, playerId = null }: { game: GameView; playerId?: number | null } = $props();
@@ -10,118 +11,39 @@
 		if (!side) return null;
 		return game.winner === null ? 'draw' : game.winner === side ? 'won' : 'lost';
 	});
+	const resultColours = {
+		won: 'bg-primary/18 text-primary',
+		lost: 'bg-destructive/15 text-destructive',
+		draw: 'bg-muted text-foreground'
+	};
 </script>
 
-<a class="row" href="/games/{game.id}">
-	<span class="when">
+<a
+	class="grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-1 px-4 py-3 text-foreground no-underline [grid-template-areas:'when_when_when'_'red_score_blue'] hover:bg-muted"
+	href="/games/{game.id}"
+>
+	<span class="flex items-center gap-2 text-[13px] text-muted-foreground [grid-area:when]">
 		{game.when}
-		{#if result}<span class="result {result}">{result}</span>{/if}
+		{#if result}
+			<Badge class="h-auto rounded-sm px-1.5 py-0 text-[11px] font-bold tracking-wider uppercase {resultColours[result]}">{result}</Badge>
+		{/if}
 	</span>
-	<span class="side red" class:won={game.winner === 'red'}>
-		<span class="names">
-			<span title="Offense">{game.red.offense.name}</span>
-			<span title="Defense">{game.red.defense.name}</span>
-		</span>
+	<span class="min-w-0 border-l-3 border-current pl-2 text-team-red [grid-area:red]">
+		{@render names(game.red, game.winner === 'red')}
 	</span>
-	<span class="score" aria-label="{game.red.score} to {game.blue.score}">
-		<span class="red" class:won={game.winner === 'red'}>{game.red.score}</span><span class="dash">:</span><span
-			class="blue"
-			class:won={game.winner === 'blue'}>{game.blue.score}</span
+	<span class="text-[22px] font-bold tracking-tight text-muted-foreground tabular-nums [grid-area:score]" aria-label="{game.red.score} to {game.blue.score}">
+		<span class={{ 'text-foreground': game.winner === 'red' }}>{game.red.score}</span><span class="mx-1">:</span><span
+			class={{ 'text-foreground': game.winner === 'blue' }}>{game.blue.score}</span
 		>
 	</span>
-	<span class="side blue" class:won={game.winner === 'blue'}>
-		<span class="names">
-			<span title="Offense">{game.blue.offense.name}</span>
-			<span title="Defense">{game.blue.defense.name}</span>
-		</span>
+	<span class="min-w-0 border-r-3 border-current pr-2 text-right text-team-blue [grid-area:blue]">
+		{@render names(game.blue, game.winner === 'blue')}
 	</span>
 </a>
 
-<style>
-	.row {
-		display: grid;
-		grid-template-columns: 1fr auto 1fr;
-		grid-template-areas:
-			'when when when'
-			'red score blue';
-		align-items: center;
-		gap: 4px 12px;
-		padding: 12px 16px;
-		color: var(--text);
-		text-decoration: none;
-	}
-	.row:hover {
-		background: var(--fill);
-	}
-	.when {
-		grid-area: when;
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		font-size: 13px;
-		color: var(--text-2);
-	}
-	.side {
-		min-width: 0;
-		border-left: 3px solid currentColor;
-		padding-left: 8px;
-	}
-	.side.red {
-		grid-area: red;
-		color: var(--red);
-	}
-	.side.blue {
-		grid-area: blue;
-		color: var(--blue);
-		border-left: 0;
-		border-right: 3px solid currentColor;
-		padding: 0 8px 0 0;
-		text-align: right;
-	}
-	.names {
-		display: grid;
-		color: var(--text);
-		font-size: 15px;
-	}
-	.names span {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	.side.won .names {
-		font-weight: 600;
-	}
-	.score {
-		grid-area: score;
-		font-size: 22px;
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
-		letter-spacing: -0.02em;
-		color: var(--text-2);
-	}
-	.score .won {
-		color: var(--text);
-	}
-	.dash {
-		margin: 0 4px;
-	}
-	.result {
-		padding: 0 6px;
-		border-radius: 6px;
-		font-size: 11px;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-	}
-	.result.won {
-		background: color-mix(in srgb, var(--accent) 18%, transparent);
-		color: var(--accent);
-	}
-	.result.lost {
-		background: color-mix(in srgb, var(--bad) 15%, transparent);
-		color: var(--bad);
-	}
-	.result.draw {
-		background: var(--fill);
-	}
-</style>
+{#snippet names(team: GameView['red'], won: boolean)}
+	<span class={['grid text-[15px] text-foreground *:truncate', won && 'font-semibold']}>
+		<span title="Offense">{team.offense.name}</span>
+		<span title="Defense">{team.defense.name}</span>
+	</span>
+{/snippet}

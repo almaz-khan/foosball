@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import { Label } from '#lib/components/ui/label/index.ts';
+	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -17,6 +22,9 @@
 		['blue', 'defense']
 	] as const;
 
+	const id = $props.id();
+	const teamText = { red: 'text-team-red', blue: 'text-team-blue' } as const;
+
 	const submit = () => {
 		busy = true;
 		return async ({ update, result }: { update: () => Promise<void>; result: { type: string } }) => {
@@ -29,219 +37,91 @@
 
 <svelte:head><title>Game · {g.red.score}:{g.blue.score}</title></svelte:head>
 
-<a class="back" href="/games">← Games</a>
+<a class="mb-3 inline-block text-primary no-underline" href="/games">← Games</a>
 
 {#if page.url.searchParams.has('saved')}
-	<p class="saved card" role="status">Game saved. <a href="/play">Play again</a></p>
+	<Card.Root class="mb-3 block px-4 py-3 font-semibold text-primary" role="status">
+		Game saved. <a class="ml-2 text-inherit" href="/play">Play again</a>
+	</Card.Root>
 {/if}
 
-<section class="card board">
-	<p class="when">
+<Card.Root class="block p-5">
+	<p class="m-0 text-sm text-muted-foreground">
 		{g.when}{#if g.duration}{` · ${g.duration}`}{/if}
 	</p>
-	<div class="teams">
+	<div class="mt-3.5 grid grid-cols-2 gap-3">
 		{#each ['red', 'blue'] as const as team (team)}
-			<div class="team {team}" class:won={g.winner === team}>
-				<span class="label">{team}{g.winner === team ? ' · won' : ''}</span>
-				<span class="score">{g[team].score}</span>
-				<a href="/players/{g[team].offense.id}"><small>Offense</small>{g[team].offense.name}</a>
-				<a href="/players/{g[team].defense.id}"><small>Defense</small>{g[team].defense.name}</a>
+			<!-- .team and .score: the end-to-end tests read the result by them. -->
+			<div class={['team grid gap-1.5 rounded-lg bg-current/10 p-3.5', team, teamText[team], team === 'blue' && 'text-right']}>
+				<span class="text-[12px] font-bold tracking-wider uppercase">{team}{g.winner === team ? ' · won' : ''}</span>
+				<span class={['score text-[56px] leading-none font-extrabold tabular-nums', g.winner === team ? 'text-foreground' : 'text-muted-foreground']}>{g[team].score}</span>
+				{@render player(g[team].offense, 'Offense')}
+				{@render player(g[team].defense, 'Defense')}
 			</div>
 		{/each}
 	</div>
-	<p class="meta">
-		{g.recordedBy ? `Recorded by ${g.recordedBy}` : 'Recorder unknown'}{#if g.source !== 'web'}{' · source '}<code>{g.source}</code>{/if}
+	<p class="m-0 mt-3.5 text-sm text-muted-foreground">
+		{g.recordedBy ? `Recorded by ${g.recordedBy}` : 'Recorder unknown'}{#if g.source !== 'web'}{' · source '}<code class="rounded-sm bg-muted px-1.5 py-px font-mono text-[13px]">{g.source}</code>{/if}
 	</p>
 
 	{#if data.canEdit && !editing}
-		<div class="actions">
-			<button class="secondary" type="button" onclick={() => (editing = true)}>Edit</button>
+		<div class="mt-4 flex flex-wrap gap-2">
+			<Button variant="secondary" onclick={() => (editing = true)}>Edit</Button>
 			{#if confirmDelete}
-				<form method="POST" action="?/delete" use:enhance>
-					<button class="danger">Delete for good</button>
+				<form class="m-0" method="POST" action="?/delete" use:enhance>
+					<Button type="submit" class="bg-destructive text-destructive-foreground hover:bg-destructive/80">Delete for good</Button>
 				</form>
-				<button class="secondary" type="button" onclick={() => (confirmDelete = false)}>Keep it</button>
+				<Button variant="secondary" onclick={() => (confirmDelete = false)}>Keep it</Button>
 			{:else}
-				<button class="secondary danger-text" type="button" onclick={() => (confirmDelete = true)}>Delete</button>
+				<Button variant="secondary" class="text-destructive" onclick={() => (confirmDelete = true)}>Delete</Button>
 			{/if}
 		</div>
 	{/if}
-	{#if form?.saved && !editing}<p class="ok" role="status">Saved.</p>{/if}
-</section>
+	{#if form?.saved && !editing}<p class="m-0 mt-3 text-sm text-primary" role="status">Saved.</p>{/if}
+</Card.Root>
 
 {#if editing}
-	<form class="card edit stack" method="POST" action="?/save" use:enhance={submit}>
-		<h2>Edit game</h2>
-		<div class="grid">
-			{#each seats as [team, position] (`${team}_${position}`)}
-				<label class="field {team}">
-					<span>{team} {position}</span>
-					<select name="{team}_{position}" value={g[team][position].id} required>
-						{#each data.players as p (p.id)}
-							<option value={p.id}>{p.name}{p.archived ? ' (archived)' : ''}</option>
-						{/each}
-					</select>
-				</label>
-			{/each}
-			<label class="field red">
-				<span>red score</span>
-				<input name="red_score" type="number" inputmode="numeric" min="0" max="99" value={g.red.score} required />
-			</label>
-			<label class="field blue">
-				<span>blue score</span>
-				<input name="blue_score" type="number" inputmode="numeric" min="0" max="99" value={g.blue.score} required />
-			</label>
-			<label class="field">
-				<span>Started</span>
-				<input name="started_at" type="datetime-local" value={data.times.startedAt} />
-			</label>
-			<label class="field">
-				<span>Ended</span>
-				<input name="ended_at" type="datetime-local" value={data.times.endedAt} />
-			</label>
-		</div>
-		<p class="hint">Times are in {data.zone}.</p>
-		{#if form?.message}<p class="error" role="alert">{form.message}</p>{/if}
-		<div class="actions">
-			<button class="primary" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
-			<button class="secondary" type="button" onclick={() => (editing = false)}>Cancel</button>
-		</div>
-	</form>
+	<Card.Root class="mt-4 block p-5">
+		<form class="m-0 grid gap-3.5 text-left" method="POST" action="?/save" use:enhance={submit}>
+			<h2 class="m-0 text-[20px]">Edit game</h2>
+			<div class="grid grid-cols-2 gap-3">
+				{#each seats as [team, position] (`${team}_${position}`)}
+					<div class="grid gap-1.5">
+						<Label class="{teamText[team]} capitalize" for="{id}-{team}-{position}">{team} {position}</Label>
+						<NativeSelect.Root id="{id}-{team}-{position}" class="w-full" name="{team}_{position}" value={g[team][position].id} required>
+							{#each data.players as p (p.id)}
+								<NativeSelect.Option value={p.id}>{p.name}{p.archived ? ' (archived)' : ''}</NativeSelect.Option>
+							{/each}
+						</NativeSelect.Root>
+					</div>
+				{/each}
+				{#each ['red', 'blue'] as const as team (team)}
+					<div class="grid gap-1.5">
+						<Label class="{teamText[team]} capitalize" for="{id}-{team}-score">{team} score</Label>
+						<Input id="{id}-{team}-score" name="{team}_score" type="number" inputmode="numeric" min="0" max="99" value={g[team].score} required />
+					</div>
+				{/each}
+				<div class="grid gap-1.5">
+					<Label class="capitalize" for="{id}-started">Started</Label>
+					<Input id="{id}-started" name="started_at" type="datetime-local" value={data.times.startedAt} />
+				</div>
+				<div class="grid gap-1.5">
+					<Label class="capitalize" for="{id}-ended">Ended</Label>
+					<Input id="{id}-ended" name="ended_at" type="datetime-local" value={data.times.endedAt} />
+				</div>
+			</div>
+			<p class="m-0 text-sm text-muted-foreground">Times are in {data.zone}.</p>
+			{#if form?.message}<p class="m-0 text-sm text-destructive" role="alert">{form.message}</p>{/if}
+			<div class="flex flex-wrap gap-2">
+				<Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
+				<Button variant="secondary" onclick={() => (editing = false)}>Cancel</Button>
+			</div>
+		</form>
+	</Card.Root>
 {/if}
 
-<style>
-	.saved {
-		margin: 0 0 12px;
-		padding: 12px 16px;
-		color: var(--accent);
-		font-weight: 600;
-	}
-	.saved a {
-		margin-left: 8px;
-		color: inherit;
-	}
-	.back {
-		display: inline-block;
-		margin-bottom: 12px;
-		color: var(--accent);
-		text-decoration: none;
-	}
-	.board {
-		padding: 20px;
-	}
-	.when,
-	.meta {
-		margin: 0;
-		color: var(--text-2);
-		font-size: 14px;
-	}
-	.meta {
-		margin-top: 14px;
-	}
-	.teams {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 12px;
-		margin-top: 14px;
-	}
-	.team {
-		display: grid;
-		gap: 6px;
-		padding: 14px;
-		border-radius: 12px;
-		background: color-mix(in srgb, currentColor 10%, transparent);
-	}
-	.team.red {
-		color: var(--red);
-	}
-	.team.blue {
-		color: var(--blue);
-		text-align: right;
-	}
-	.label {
-		font-size: 12px;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-	}
-	.score {
-		font-size: 56px;
-		font-weight: 800;
-		line-height: 1;
-		font-variant-numeric: tabular-nums;
-		color: var(--text-2);
-	}
-	.team.won .score {
-		color: var(--text);
-	}
-	.team a {
-		display: grid;
-		color: var(--text);
-		text-decoration: none;
-		font-size: 16px;
-		font-weight: 500;
-	}
-	.team small {
-		font-size: 11px;
-		color: var(--text-2);
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-	}
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin-top: 16px;
-	}
-	.actions > *,
-	.actions form button {
-		width: auto;
-	}
-	.actions form {
-		margin: 0;
-	}
-	.danger {
-		display: block;
-		padding: 12px 20px;
-		border: 0;
-		border-radius: 12px;
-		background: var(--bad);
-		color: #fff;
-		font: inherit;
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.danger-text {
-		color: var(--bad);
-	}
-	.ok {
-		margin: 12px 0 0;
-		color: var(--accent);
-		font-size: 14px;
-	}
-	.edit {
-		margin-top: 16px;
-		padding: 20px;
-	}
-	h2 {
-		margin: 0;
-		font-size: 20px;
-	}
-	.grid {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 12px;
-	}
-	.field.red span {
-		color: var(--red);
-	}
-	.field.blue span {
-		color: var(--blue);
-	}
-	.field span {
-		text-transform: capitalize;
-	}
-	.hint {
-		margin: 0;
-	}
-</style>
+{#snippet player(p: { id: number; name: string }, position: string)}
+	<a class="grid font-medium text-foreground no-underline" href="/players/{p.id}">
+		<small class="text-[11px] tracking-wider text-muted-foreground uppercase">{position}</small>{p.name}
+	</a>
+{/snippet}

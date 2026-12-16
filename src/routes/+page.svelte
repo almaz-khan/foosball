@@ -1,5 +1,8 @@
 <script lang="ts">
 	import GameRow from '#lib/components/GameRow.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as Table from '#lib/components/ui/table/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -14,298 +17,128 @@
 	const diff = (n: number) => (n > 0 ? `+${n}` : String(n));
 	const ranked = $derived(d ? d.standings.filter((s) => !s.provisional) : []);
 	const provisional = $derived(d ? d.standings.filter((s) => s.provisional) : []);
+
+	// The standings' cells: numbers to the right; the wide columns hide on a phone.
+	const th = 'h-auto px-2 py-[9px] text-right text-[12px] font-semibold tracking-wider text-muted-foreground uppercase';
+	const td = 'px-2 py-[9px] text-right';
+	const wide = 'max-[600px]:hidden';
 </script>
 
 {#if !data.member || !d}
-	<section class="card panel">
-		<h1>No org yet</h1>
-		<p class="sub">You’re signed in, but not a member of any org.</p>
-		<p class="hint">Ask an org’s admin to send you an invite link.</p>
-	</section>
+	<Card.Root class="mx-auto mt-[8vh] block w-full max-w-[400px] px-7 pt-9 pb-7.5 text-center">
+		<h1 class="m-0 mb-1.5 text-[26px] font-bold tracking-tight">No org yet</h1>
+		<p class="m-0 mb-5.5 text-muted-foreground">You’re signed in, but not a member of any org.</p>
+		<p class="m-0 mb-4 text-sm text-muted-foreground">Ask an org’s admin to send you an invite link.</p>
+	</Card.Root>
 {:else}
-	<div class="head">
-		<nav class="periods" aria-label="Period">
+	<div class="mb-3.5 flex items-center justify-between gap-3 max-[480px]:flex-wrap">
+		<nav class="flex gap-0.5 rounded-(--pill) bg-muted p-[3px]" aria-label="Period">
 			{#each periods as p (p.value)}
-				<a href={p.value === 'all' ? '/' : `/?period=${p.value}`} aria-current={d.period === p.value ? 'page' : undefined}>{p.label}</a>
+				<a
+					class="rounded-(--pill) px-3 py-1.5 text-sm font-medium whitespace-nowrap text-muted-foreground no-underline aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-xs"
+					href={p.value === 'all' ? '/' : `/?period=${p.value}`}
+					aria-current={d.period === p.value ? 'page' : undefined}>{p.label}</a
+				>
 			{/each}
 		</nav>
-		{#if data.can.record}<a class="primary compact" href="/play">Record a game</a>{/if}
+		{#if data.can.record}<Button size="sm" href="/play">Record a game</Button>{/if}
 	</div>
 
 	{#if !data.member.playerName}
-		<p class="note card">You can follow the games. To record them, ask an admin to link you to a player.</p>
+		<Card.Root class="mb-3.5 block px-4 py-3.5 text-muted-foreground">You can follow the games. To record them, ask an admin to link you to a player.</Card.Root>
 	{/if}
 
 	{#if d.games === 0}
-		<p class="empty card">
+		<Card.Root class="mb-3.5 block px-4 py-7 text-center text-muted-foreground">
 			No games {d.period === 'all' ? 'yet' : d.period === 'month' ? 'this month' : 'this year'}.
 			{#if data.can.record}<a href="/play">Record one.</a>{/if}
-		</p>
+		</Card.Root>
 	{:else}
 		{#if d.me}
-			<section class="me card" aria-label="Your record">
-				<div><strong>{d.me.played}</strong><span>played</span></div>
-				<div><strong>{pct(d.me.winRate)}</strong><span>won</span></div>
-				<div><strong>{diff(d.me.goalsFor - d.me.goalsAgainst)}</strong><span>goal diff</span></div>
-				<div class="partner">
-					<strong>{d.me.bestPartner?.name ?? '–'}</strong>
-					<span>{d.me.bestPartner ? `best partner · ${d.me.bestPartner.won}/${d.me.bestPartner.played} won` : 'best partner (3+ games together)'}</span>
+			<Card.Root
+				role="region"
+				aria-label="Your record"
+				class="mb-3.5 grid grid-cols-[repeat(3,auto)_1fr] items-end gap-x-6 gap-y-1 px-4.5 py-4 *:grid max-[480px]:grid-cols-3"
+			>
+				<div>{@render stat(String(d.me.played), 'played')}</div>
+				<div>{@render stat(pct(d.me.winRate), 'won')}</div>
+				<div>{@render stat(diff(d.me.goalsFor - d.me.goalsAgainst), 'goal diff')}</div>
+				<div class="max-[480px]:col-span-full">
+					<strong class="truncate text-[18px]">{d.me.bestPartner?.name ?? '–'}</strong>
+					<span class="text-[13px] text-muted-foreground">{d.me.bestPartner ? `best partner · ${d.me.bestPartner.won}/${d.me.bestPartner.played} won` : 'best partner (3+ games together)'}</span>
 				</div>
-			</section>
+			</Card.Root>
 		{/if}
 
-		<section class="card standings">
-			<h2>Standings <small>{d.games} {d.games === 1 ? 'game' : 'games'}</small></h2>
-			<div class="scroll">
-				<table>
-					<thead>
-						<tr>
-							<th class="rank">#</th>
-							<th class="name">Player</th>
-							<th>P</th>
-							<th>W</th>
-							<th>L</th>
-							<th>Win</th>
-							<th class="wide">Goals</th>
-							<th>±</th>
-							<th class="wide pos" title="Won as offense / defense">Off · Def</th>
-							<th class="wide name">Best partner</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each ranked as s, i (s.playerId)}
-							{@render row(s, String(i + 1))}
+		<Card.Root class="mb-5 block pt-4 pb-1.5">
+			<h2 class="m-0 px-4 pb-2 text-[18px]">
+				Standings <small class="ml-1.5 text-[13px] font-medium text-muted-foreground">{d.games} {d.games === 1 ? 'game' : 'games'}</small>
+			</h2>
+			<Table.Root class="text-[15px] tabular-nums [&_tr>*:first-child]:pl-4 [&_tr>*:last-child]:pr-4">
+				<Table.Header>
+					<Table.Row class="hover:bg-transparent">
+						<Table.Head class="{th} w-[1%] text-left">#</Table.Head>
+						<Table.Head class="{th} text-left">Player</Table.Head>
+						<Table.Head class={th}>P</Table.Head>
+						<Table.Head class={th}>W</Table.Head>
+						<Table.Head class={th}>L</Table.Head>
+						<Table.Head class={th}>Win</Table.Head>
+						<Table.Head class="{th} {wide}">Goals</Table.Head>
+						<Table.Head class={th}>±</Table.Head>
+						<Table.Head class="{th} {wide}" title="Won as offense / defense">Off · Def</Table.Head>
+						<Table.Head class="{th} {wide} text-left">Best partner</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each ranked as s, i (s.playerId)}
+						{@render row(s, String(i + 1))}
+					{/each}
+					{#if provisional.length}
+						<Table.Row class="hover:bg-transparent">
+							<Table.Cell colspan={10} class="{td} pt-3.5 text-left text-[12px] tracking-wider text-muted-foreground uppercase">Fewer than 3 games</Table.Cell>
+						</Table.Row>
+						{#each provisional as s (s.playerId)}
+							{@render row(s, '')}
 						{/each}
-						{#if provisional.length}
-							<tr class="divider"><td colspan="10">Fewer than 3 games</td></tr>
-							{#each provisional as s (s.playerId)}
-								{@render row(s, '')}
-							{/each}
-						{/if}
-					</tbody>
-				</table>
-			</div>
-		</section>
+					{/if}
+				</Table.Body>
+			</Table.Root>
+		</Card.Root>
 
-		<section class="recent">
-			<div class="recent-head">
-				<h2>Recent games</h2>
-				<a href="/games">All games</a>
+		<section>
+			<div class="mx-1 mb-2.5 flex items-baseline justify-between">
+				<h2 class="m-0 text-[18px]">Recent games</h2>
+				<a class="text-[15px] text-primary no-underline" href="/games">All games</a>
 			</div>
-			<ul class="list card">
-				{#each d.recent as game (game.id)}
-					<li><GameRow {game} playerId={data.member.playerId} /></li>
-				{/each}
-			</ul>
+			<Card.Root class="block py-0">
+				<ul class="list m-0 list-none divide-y divide-border p-0">
+					{#each d.recent as game (game.id)}
+						<li><GameRow {game} playerId={data.member.playerId} /></li>
+					{/each}
+				</ul>
+			</Card.Root>
 		</section>
 	{/if}
 {/if}
 
-{#snippet row(s: NonNullable<typeof d>['standings'][number], rank: string)}
-	<tr class:mine={s.playerId === data.member?.playerId}>
-		<td class="rank">{rank}</td>
-		<td class="name"><a href="/players/{s.playerId}">{s.name}</a></td>
-		<td>{s.played}</td>
-		<td>{s.won}</td>
-		<td>{s.lost}</td>
-		<td class="strong">{pct(s.winRate)}</td>
-		<td class="wide">{s.goalsFor}:{s.goalsAgainst}</td>
-		<td>{diff(s.goalsFor - s.goalsAgainst)}</td>
-		<td class="wide pos">{s.asOffense.won}/{s.asOffense.played} · {s.asDefense.won}/{s.asDefense.played}</td>
-		<td class="wide name">{s.bestPartner?.name ?? '–'}</td>
-	</tr>
+{#snippet stat(value: string, label: string)}
+	<strong class="text-[24px] tracking-tight tabular-nums">{value}</strong>
+	<span class="text-[13px] text-muted-foreground">{label}</span>
 {/snippet}
 
-<style>
-	.head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		margin-bottom: 14px;
-	}
-	.periods {
-		display: flex;
-		gap: 2px;
-		padding: 3px;
-		border-radius: 999px;
-		background: var(--fill);
-	}
-	.periods a {
-		padding: 6px 12px;
-		border-radius: 999px;
-		color: var(--text-2);
-		font-size: 14px;
-		font-weight: 500;
-		text-decoration: none;
-		white-space: nowrap;
-	}
-	.periods a[aria-current='page'] {
-		background: var(--surface);
-		color: var(--text);
-		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-	}
-	.compact {
-		width: auto;
-		padding: 8px 14px;
-		font-size: 15px;
-		white-space: nowrap;
-	}
-	@media (max-width: 480px) {
-		.head {
-			flex-wrap: wrap;
-		}
-	}
-	.note,
-	.empty {
-		margin: 0 0 14px;
-		padding: 14px 16px;
-		color: var(--text-2);
-	}
-	.empty {
-		padding: 28px 16px;
-		text-align: center;
-	}
-	.me {
-		display: grid;
-		grid-template-columns: repeat(3, auto) 1fr;
-		gap: 4px 24px;
-		align-items: end;
-		padding: 16px 18px;
-		margin-bottom: 14px;
-	}
-	.me div {
-		display: grid;
-	}
-	.me strong {
-		font-size: 24px;
-		font-variant-numeric: tabular-nums;
-		letter-spacing: -0.01em;
-	}
-	.me span {
-		font-size: 13px;
-		color: var(--text-2);
-	}
-	.me .partner strong {
-		font-size: 18px;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-	@media (max-width: 480px) {
-		.me {
-			grid-template-columns: repeat(3, 1fr);
-		}
-		.me .partner {
-			grid-column: 1 / -1;
-		}
-	}
-	h2 {
-		margin: 0;
-		font-size: 18px;
-	}
-	h2 small {
-		margin-left: 6px;
-		font-size: 13px;
-		font-weight: 500;
-		color: var(--text-2);
-	}
-	.standings {
-		padding: 16px 0 6px;
-		margin-bottom: 20px;
-	}
-	.standings h2 {
-		padding: 0 16px 8px;
-	}
-	.scroll {
-		overflow-x: auto;
-	}
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		font-variant-numeric: tabular-nums;
-		font-size: 15px;
-	}
-	th,
-	td {
-		padding: 9px 8px;
-		text-align: right;
-		white-space: nowrap;
-	}
-	th {
-		font-size: 12px;
-		font-weight: 600;
-		color: var(--text-2);
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-	}
-	th:first-child,
-	td:first-child {
-		padding-left: 16px;
-	}
-	th:last-child,
-	td:last-child {
-		padding-right: 16px;
-	}
-	.rank {
-		width: 1%;
-		color: var(--text-2);
-		text-align: left;
-	}
-	.name {
-		text-align: left;
-	}
-	td.name a {
-		color: var(--text);
-		font-weight: 500;
-		text-decoration: none;
-	}
-	td.name a:hover {
-		text-decoration: underline;
-	}
-	.strong {
-		font-weight: 700;
-	}
-	.pos {
-		color: var(--text-2);
-	}
-	tbody tr {
-		border-top: 1px solid var(--line);
-	}
-	tr.mine {
-		background: color-mix(in srgb, var(--accent) 9%, transparent);
-	}
-	tr.divider td {
-		padding-top: 14px;
-		font-size: 12px;
-		color: var(--text-2);
-		text-align: left;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-	}
-	@media (max-width: 600px) {
-		.wide {
-			display: none;
-		}
-	}
-	.recent-head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		margin: 0 4px 10px;
-	}
-	.recent-head a {
-		color: var(--accent);
-		text-decoration: none;
-		font-size: 15px;
-	}
-	.list {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		overflow: hidden;
-	}
-	.list li + li {
-		border-top: 1px solid var(--line);
-	}
-</style>
+{#snippet row(s: NonNullable<typeof d>['standings'][number], rank: string)}
+	{@const mine = s.playerId === data.member?.playerId}
+	<!-- .mine and .rank: the end-to-end tests find your row and the ranks by them. -->
+	<Table.Row class={mine ? 'mine bg-primary/9 hover:bg-primary/9' : 'hover:bg-transparent'}>
+		<Table.Cell class="rank {td} w-[1%] text-left text-muted-foreground">{rank}</Table.Cell>
+		<Table.Cell class="{td} text-left"><a class="font-medium text-foreground no-underline hover:underline" href="/players/{s.playerId}">{s.name}</a></Table.Cell>
+		<Table.Cell class={td}>{s.played}</Table.Cell>
+		<Table.Cell class={td}>{s.won}</Table.Cell>
+		<Table.Cell class={td}>{s.lost}</Table.Cell>
+		<Table.Cell class="{td} font-bold">{pct(s.winRate)}</Table.Cell>
+		<Table.Cell class="{td} {wide}">{s.goalsFor}:{s.goalsAgainst}</Table.Cell>
+		<Table.Cell class={td}>{diff(s.goalsFor - s.goalsAgainst)}</Table.Cell>
+		<Table.Cell class="{td} {wide} text-muted-foreground">{s.asOffense.won}/{s.asOffense.played} · {s.asDefense.won}/{s.asDefense.played}</Table.Cell>
+		<Table.Cell class="{td} {wide} text-left">{s.bestPartner?.name ?? '–'}</Table.Cell>
+	</Table.Row>
+{/snippet}

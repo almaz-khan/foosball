@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+
 	/** A link to hand to someone: shown in full, with Copy (and Share where the device has it). */
 	let { url, note }: { url: string; note?: string } = $props();
 
@@ -28,37 +31,11 @@
 	}
 </script>
 
-<div class="link-box">
-	<input readonly value={url} aria-label="Link" onfocus={(e) => e.currentTarget.select()} />
-	<div class="buttons">
-		<button class="primary" type="button" onclick={copy}>{copied ? 'Copied' : 'Copy link'}</button>
-		{#if canShare}<button class="secondary" type="button" onclick={share}>Share…</button>{/if}
+<div class="grid gap-2.5">
+	<Input class="font-mono text-sm" readonly value={url} aria-label="Link" onfocus={(e) => e.currentTarget.select()} />
+	<div class="flex gap-2">
+		<Button onclick={copy}>{copied ? 'Copied' : 'Copy link'}</Button>
+		{#if canShare}<Button variant="secondary" onclick={share}>Share…</Button>{/if}
 	</div>
-	{#if note}<p class="hint">{note}</p>{/if}
+	{#if note}<p class="m-0 text-sm text-muted-foreground">{note}</p>{/if}
 </div>
-
-<style>
-	.link-box {
-		display: grid;
-		gap: 10px;
-	}
-	input {
-		width: 100%;
-		padding: 10px 12px;
-		border: 0;
-		border-radius: 10px;
-		background: var(--fill);
-		color: var(--text);
-		font: 14px ui-monospace, SFMono-Regular, Menlo, monospace;
-	}
-	.buttons {
-		display: flex;
-		gap: 8px;
-	}
-	.buttons button {
-		width: auto;
-	}
-	.hint {
-		margin: 0;
-	}
-</style>

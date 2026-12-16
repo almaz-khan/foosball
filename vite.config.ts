@@ -1,5 +1,6 @@
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
 
 export default defineConfig(({ mode }) => {
@@ -14,7 +15,8 @@ export default defineConfig(({ mode }) => {
   const allowedHosts = origin ? [new URL(origin).hostname] : [];
 
   return {
-    plugins: [sveltekit({ adapter: adapter() })],
+    // Tailwind, for shadcn's components and the theme (src/app.css).
+    plugins: [tailwindcss(), sveltekit({ adapter: adapter() })],
     server: { host: '127.0.0.1', port: 5180, strictPort: true, allowedHosts },
     preview: { host: '127.0.0.1', port: 5180, strictPort: true, allowedHosts },
     ssr: { external: ['postgres'] },

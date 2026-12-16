@@ -103,6 +103,32 @@ bun run dev          # http://localhost:5180: signs you in as "Almaz"
 | `ADDRESS_HEADER` | – | `X-Real-IP`: the client address Railway's edge sets, for rate limiting |
 | `PROTOCOL_HEADER` / `HOST_HEADER` | – | `x-forwarded-proto` / `x-forwarded-host`, so adapter-node sees the public origin |
 
+## Theme
+
+The colours, fonts, corners and shadows come from `src/theme.css`: shadcn's
+variables, as [tweakcn](https://tweakcn.com) makes them, light and dark (dark
+follows the system). The default one is the app's own look. To try another:
+
+```sh
+bun run theme https://tweakcn.com/themes/<id>   # or a name: amethyst-haze, doom-64, …
+bun run theme ./my-theme.css                    # or the CSS tweakcn's "Code" gives
+git checkout src/theme.css src/app.html         # back to the default
+```
+
+It rewrites `src/theme.css` and the Google Fonts link in `src/app.html`.
+The red and blue team colours stay red and blue under any theme.
+
+The pages are styled with Tailwind's utilities on the theme's colours
+(`bg-card`, `text-muted-foreground`, `text-team-red` …) and
+[shadcn-svelte](https://shadcn-svelte.com)'s components (`components.json`,
+`cn` in `src/lib/utils.ts`, components in `src/lib/components/ui`). Their
+sizes are the app's own: Button's `default`/`sm`/`lg` sizes, its `inline` size
+and `plain` variant, Badge's `muted` variant, Input/NativeSelect as a fill.
+Add one with `bun run ui:add <name> …`, e.g. `bun run ui:add select`, and
+import it as `#lib/components/ui/select/index.ts` (adding one again
+overwrites those changes). Selects are `native-select`, so forms and tests
+keep a real `<select>`.
+
 ## Deploy (Railway)
 
 Production runs at https://foosball.almaz.dev: Railway project `foosball`, environment `production`. It has a `foosball` service built from the `Dockerfile` and a Railway Postgres.
@@ -132,9 +158,12 @@ Production runs at https://foosball.almaz.dev: Railway project `foosball`, envir
   - `login/`, `invite/[token]/`: why a sign-in didn't complete; joining an org;
   - `auth/login`, `auth/callback`, `auth/logout`: to the hub and back;
   - `healthz/`: Railway's health check.
+- `src/app.css`, `src/theme.css`: Tailwind, the base styles and the theme (see Theme).
+- `src/lib/components/ui/`: shadcn-svelte's components.
 - `src/cli.ts`: the server CLI.
 - `drizzle/`: generated migrations, applied by `cli.ts migrate` (Railway's pre-deploy step).
 - `scripts/fakehub.ts`: a stand-in login hub for dev, tests and Playwright.
+- `scripts/theme.mjs`, `scripts/ui-add.mjs`: `bun run theme`, `bun run ui:add`.
 - `tests/`: `bun test`. `e2e/`: Playwright.
 
 ## History
