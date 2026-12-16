@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -14,20 +16,14 @@
 
 <svelte:head><title>Sign in · Foosball</title></svelte:head>
 
-<section class="card panel">
-	<h1>Foosball</h1>
+<Card.Root class="mx-auto mt-[8vh] block w-full max-w-[400px] px-7 pt-9 pb-7.5 text-center">
+	<h1 class="m-0 mb-1.5 text-[26px] font-bold tracking-tight">Foosball</h1>
 
 	{#if data.error}
-		<p class="error" role="alert">{errors[data.error]}</p>
+		<p class="m-0 mt-4 text-sm text-destructive" role="alert">{errors[data.error]}</p>
 	{:else}
-		<p class="sub">You’re signed out.</p>
+		<p class="m-0 mb-5.5 text-muted-foreground">You’re signed out.</p>
 	{/if}
-	<a class="primary" href={data.signInHref} data-sveltekit-reload>Sign in</a>
-	<p class="hint after">Foosball signs you in with your passkey at {data.hubHost}.</p>
-</section>
-
-<style>
-	.after {
-		margin: 16px 0 0;
-	}
-</style>
+	<Button class="w-full" href={data.signInHref} data-sveltekit-reload>Sign in</Button>
+	<p class="m-0 mb-4 text-sm text-muted-foreground mt-4 mb-0">Foosball signs you in with your passkey at {data.hubHost}.</p>
+</Card.Root>

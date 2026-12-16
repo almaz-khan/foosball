@@ -13,5 +13,8 @@
     "types": ["bun", "$app/types"]
   },
   "include": ["src", "tests", "e2e", "playwright.config.ts", "drizzle.config.ts"],
+  // shadcn's index files re-export names from <script module> blocks, which plain tsc
+  // (bun run typecheck) can't see; svelte-check checks them where they're used.
+  "exclude": ["src/lib/components/ui/**/index.ts"],
   "extends": "$app/tsconfig"
 }

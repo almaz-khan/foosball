@@ -17,6 +17,10 @@
 		type Play,
 		type SeatName
 	} from '#lib/play.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import { Label } from '#lib/components/ui/label/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -104,418 +108,203 @@
 		play.score.red > play.score.blue ? 'red' : play.score.blue > play.score.red ? 'blue' : null
 	);
 	const seatLabel = (s: SeatName) => s.split('.')[1];
+
+	const id = $props.id();
+	const teamText = { red: 'text-team-red', blue: 'text-team-blue' } as const;
+	const teamBorder = { red: 'border-team-red', blue: 'border-team-blue' } as const;
+	// The live board's colour, read by its parts: --team.
+	const teamVar = { red: '[--team:var(--color-team-red)]', blue: '[--team:var(--color-team-blue)]' } as const;
 </script>
 
 <svelte:head><title>Play · {data.member?.orgName ?? 'Foosball'}</title></svelte:head>
 
 {#if play.phase === 'setup'}
-	<section class="setup">
-		<div class="table">
+	<section class="grid gap-3.5">
+		<div class="grid grid-cols-2 gap-2.5">
 			{#each ['red', 'blue'] as const as team (team)}
-				<div class="team {team}">
-					<div class="team-head">
-						<h2>{team}</h2>
-						<button class="icon" type="button" title="Swap offense and defense" aria-label="Swap {team} offense and defense" onclick={() => (play = swapPositions(play, team))}>⇅</button>
+				<!-- .team, .seat, .chip, .side, .score, .clock, .confirm: the end-to-end tests find the table by them. -->
+				<div class={['team grid gap-2 rounded-(--card-radius) bg-[color-mix(in_srgb,currentColor_9%,var(--card))] p-3', team, teamText[team]]}>
+					<div class="flex items-center justify-between">
+						<h2 class="m-0 text-[13px] tracking-widest uppercase">{team}</h2>
+						<Button
+							variant="plain"
+							size="icon-sm"
+							class="text-[18px] font-normal text-current"
+							title="Swap offense and defense"
+							aria-label="Swap {team} offense and defense"
+							onclick={() => (play = swapPositions(play, team))}>⇅</Button
+						>
 					</div>
 					{#each SEATS.filter((s) => s.startsWith(team)) as s (s)}
-						<button
-							type="button"
-							class="seat"
-							class:selected={play.selected === s}
-							class:empty={play.seats[s] === null}
+						<Button
+							variant="plain"
+							class={[
+								'seat grid h-auto min-h-[58px] items-stretch justify-normal gap-0.5 border-2 bg-card px-2.5 py-2 text-left whitespace-normal text-foreground',
+								play.selected === s ? `selected ${teamBorder[team]}` : 'border-transparent',
+								play.seats[s] === null && 'empty'
+							]}
 							aria-pressed={play.selected === s}
 							onclick={() => (play = tapSeat(play, s))}
 						>
-							<small>{seatLabel(s)}</small>
-							<span>{nameOf(play.seats[s]) ?? (play.selected === s ? 'Choose below' : 'Empty')}</span>
-						</button>
+							<small class="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">{seatLabel(s)}</small>
+							<span class={play.seats[s] === null ? 'font-normal text-muted-foreground' : ''}>{nameOf(play.seats[s]) ?? (play.selected === s ? 'Choose below' : 'Empty')}</span>
+						</Button>
 					{/each}
 				</div>
 			{/each}
 		</div>
-		<button class="swap" type="button" onclick={() => (play = swapSides(play))}>⇄ Swap sides</button>
+		<Button
+			variant="secondary"
+			class="justify-self-center rounded-(--pill) px-[13px] py-[5px] text-sm font-normal text-foreground"
+			onclick={() => (play = swapSides(play))}>⇄ Swap sides</Button
+		>
 
-		<h3>{play.selected ? `Who plays ${play.selected.replace('.', ' ')}?` : 'Tap players to seat them'}</h3>
-		<div class="pool">
+		<h3 class="m-0 mt-1.5 text-[15px] font-semibold text-muted-foreground">{play.selected ? `Who plays ${play.selected.replace('.', ' ')}?` : 'Tap players to seat them'}</h3>
+		<div class="flex flex-wrap gap-2">
 			{#each pool as p (p.id)}
-				<button
-					type="button"
-					class="chip"
-					class:seated={seatedIds.has(p.id)}
+				<Button
+					variant="plain"
+					class={['chip rounded-(--pill) border-border bg-card px-[13px] py-[9px] text-[15px] font-normal text-foreground', seatedIds.has(p.id) && 'seated opacity-35']}
 					onclick={() => (play = seat(play, p.id))}
 				>
 					{p.name}{p.id === data.me ? ' (you)' : ''}
-				</button>
+				</Button>
 			{/each}
 			{#if !addingGuest}
-				<button type="button" class="chip add" onclick={() => (addingGuest = true)}>+ Guest</button>
+				<Button
+					variant="plain"
+					class="chip rounded-(--pill) bg-muted px-[13px] py-[9px] text-[15px] text-primary"
+					onclick={() => (addingGuest = true)}>+ Guest</Button
+				>
 			{/if}
 		</div>
 
 		{#if addingGuest}
-			<form
-				class="guest card"
-				method="POST"
-				action="?/addPlayer"
-				use:enhance={() => {
-					guestBusy = true;
-					return async ({ result, update }) => {
-						if (result.type === 'success' && result.data?.added) {
-							const added = result.data.added as { id: number };
-							await update();
-							play = seat(play, added.id);
-							addingGuest = false;
-						} else {
-							await update({ reset: false });
-						}
-						guestBusy = false;
-					};
-				}}
-			>
-				<label class="field">
-					<span>First name</span>
-					<!-- svelte-ignore a11y_autofocus -->
-					<input name="first_name" maxlength="60" required autofocus autocomplete="off" />
-				</label>
-				<label class="field">
-					<span>Last name</span>
-					<input name="last_name" maxlength="60" autocomplete="off" />
-				</label>
-				<div class="row">
-					<button class="primary" disabled={guestBusy}>Add and seat</button>
-					<button class="secondary" type="button" onclick={() => (addingGuest = false)}>Cancel</button>
-				</div>
-				{#if form?.addError}<p class="error" role="alert">{form.addError}</p>{/if}
-			</form>
+			<Card.Root class="block p-3.5">
+				<form
+					class="m-0 grid grid-cols-2 gap-2.5"
+					method="POST"
+					action="?/addPlayer"
+					use:enhance={() => {
+						guestBusy = true;
+						return async ({ result, update }) => {
+							if (result.type === 'success' && result.data?.added) {
+								const added = result.data.added as { id: number };
+								await update();
+								play = seat(play, added.id);
+								addingGuest = false;
+							} else {
+								await update({ reset: false });
+							}
+							guestBusy = false;
+						};
+					}}
+				>
+					<div class="grid gap-1.5">
+						<Label for="{id}-first">First name</Label>
+						<!-- svelte-ignore a11y_autofocus -->
+						<Input id="{id}-first" name="first_name" maxlength={60} required autofocus autocomplete="off" />
+					</div>
+					<div class="grid gap-1.5">
+						<Label for="{id}-last">Last name</Label>
+						<Input id="{id}-last" name="last_name" maxlength={60} autocomplete="off" />
+					</div>
+					<div class="col-span-full flex items-center gap-2">
+						<Button type="submit" disabled={guestBusy}>Add and seat</Button>
+						<Button variant="secondary" onclick={() => (addingGuest = false)}>Cancel</Button>
+					</div>
+					{#if form?.addError}<p class="col-span-full m-0 text-sm text-destructive" role="alert">{form.addError}</p>{/if}
+				</form>
+			</Card.Root>
 		{/if}
 
-		<div class="go">
-			<button class="primary big" type="button" disabled={!isSeated(play)} onclick={() => (play = start(play, true))}>
-				Start game
-			</button>
-			<button class="secondary" type="button" disabled={!isSeated(play)} onclick={() => (play = start(play, false))}>
-				Enter a final score
-			</button>
+		<div class="mt-1.5 grid gap-2">
+			<Button size="lg" disabled={!isSeated(play)} onclick={() => (play = start(play, true))}>Start game</Button>
+			<Button variant="secondary" disabled={!isSeated(play)} onclick={() => (play = start(play, false))}>Enter a final score</Button>
 		</div>
 	</section>
 {:else}
-	<section class="live">
-		<div class="live-head">
-			<span class="clock" aria-label="Time played">{elapsed ?? 'Final score'}</span>
+	<section class="grid gap-3.5">
+		<div class="flex items-center justify-between">
+			<span class="clock text-[20px] font-bold tabular-nums" aria-label="Time played">{elapsed ?? 'Final score'}</span>
 			{#if discarding}
-				<span class="row">
-					<button class="link danger-text" type="button" onclick={() => { play = backToSetup(play); discarding = false; }}>Discard game</button>
-					<button class="link" type="button" onclick={() => (discarding = false)}>Keep</button>
+				<span class="flex items-center gap-2">
+					<Button variant="link" size="inline" class="text-destructive" onclick={() => { play = backToSetup(play); discarding = false; }}>Discard game</Button>
+					<Button variant="link" size="inline" onclick={() => (discarding = false)}>Keep</Button>
 				</span>
 			{:else}
-				<button class="link" type="button" onclick={() => (discarding = true)}>Discard</button>
+				<Button variant="link" size="inline" onclick={() => (discarding = true)}>Discard</Button>
 			{/if}
 		</div>
 
-		<div class="board">
+		<div class="grid grid-cols-2 gap-2.5">
 			{#each ['red', 'blue'] as const as team (team)}
-				<div class="side {team}" class:leading={leader === team}>
-					<button class="plus" type="button" aria-label="Goal for {team}" onclick={() => (play = addPoint(play, team, 1))}>
-						<span class="label">{team}</span>
-						<span class="score">{play.score[team]}</span>
-						<span class="who">
+				{@const bg = leader === team
+					? 'bg-[color-mix(in_srgb,var(--team)_26%,var(--card))]'
+					: 'bg-[color-mix(in_srgb,var(--team)_14%,var(--card))]'}
+				<div class={['side grid gap-2', team, teamVar[team], leader === team && 'leading']}>
+					<Button
+						variant="plain"
+						class={[
+							'grid h-auto min-h-[min(52vh,420px)] touch-manipulation content-center justify-items-center gap-1.5 rounded-[calc(var(--radius)*20/12)] px-2 py-4 font-normal whitespace-normal text-foreground transition-transform duration-80 ease-in-out active:scale-98',
+							bg
+						]}
+						aria-label="Goal for {team}"
+						onclick={() => (play = addPoint(play, team, 1))}
+					>
+						<span class="text-[13px] font-bold tracking-widest text-(--team) uppercase">{team}</span>
+						<span class="score text-[clamp(72px,24vw,140px)] leading-none font-extrabold tabular-nums">{play.score[team]}</span>
+						<span class="grid justify-items-center text-center text-[15px] font-medium">
 							<span>{nameOf(play.seats[`${team}.offense`])}</span>
 							<span>{nameOf(play.seats[`${team}.defense`])}</span>
 						</span>
-					</button>
-					<button class="minus" type="button" aria-label="Take a goal back from {team}" disabled={play.score[team] === 0} onclick={() => (play = addPoint(play, team, -1))}>−1</button>
+					</Button>
+					<Button
+						variant="secondary"
+						class="touch-manipulation p-[11px] text-foreground disabled:opacity-40"
+						aria-label="Take a goal back from {team}"
+						disabled={play.score[team] === 0}
+						onclick={() => (play = addPoint(play, team, -1))}>−1</Button
+					>
 				</div>
 			{/each}
 		</div>
 
 		{#if confirming}
-			<form
-				class="confirm card"
-				method="POST"
-				action="?/save"
-				use:enhance={({ formData }) => {
-					for (const [k, v] of Object.entries(formFields(play))) formData.set(k, v);
-					saving = true;
-					saveError = null;
-					return async ({ result, update }) => {
-						if (result.type === 'redirect') {
-							// Saved: the same four stay seated for a rematch, under a new key.
-							play = { ...backToSetup(play), clientKey: newKey() };
-							confirming = false;
-						} else if (result.type === 'error') {
-							saveError = 'Could not reach the server. Your game is kept here: try again.';
-						}
-						await update();
-						saving = false;
-					};
-				}}
-			>
-				<p>
-					Save <strong class="red">red {play.score.red}</strong> : <strong class="blue">{play.score.blue} blue</strong>{leader ? '' : ' (a draw)'}?
-				</p>
-				<div class="row">
-					<button class="primary" disabled={saving}>{saving ? 'Saving…' : 'Save game'}</button>
-					<button class="secondary" type="button" onclick={() => (confirming = false)}>Keep playing</button>
-				</div>
-				{#if saveError ?? form?.saveError}<p class="error" role="alert">{saveError ?? form?.saveError}</p>{/if}
-			</form>
+			<Card.Root class="confirm block p-4">
+				<form
+					class="m-0 grid gap-3"
+					method="POST"
+					action="?/save"
+					use:enhance={({ formData }) => {
+						for (const [k, v] of Object.entries(formFields(play))) formData.set(k, v);
+						saving = true;
+						saveError = null;
+						return async ({ result, update }) => {
+							if (result.type === 'redirect') {
+								// Saved: the same four stay seated for a rematch, under a new key.
+								play = { ...backToSetup(play), clientKey: newKey() };
+								confirming = false;
+							} else if (result.type === 'error') {
+								saveError = 'Could not reach the server. Your game is kept here: try again.';
+							}
+							await update();
+							saving = false;
+						};
+					}}
+				>
+					<p class="m-0 text-[17px]">
+						Save <strong class="text-team-red">red {play.score.red}</strong> : <strong class="text-team-blue">{play.score.blue} blue</strong>{leader ? '' : ' (a draw)'}?
+					</p>
+					<div class="flex items-center gap-2">
+						<Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save game'}</Button>
+						<Button variant="secondary" onclick={() => (confirming = false)}>Keep playing</Button>
+					</div>
+					{#if saveError ?? form?.saveError}<p class="m-0 text-sm text-destructive" role="alert">{saveError ?? form?.saveError}</p>{/if}
+				</form>
+			</Card.Root>
 		{:else}
-			<button class="primary big" type="button" onclick={() => (confirming = true)}>Finish game</button>
+			<Button size="lg" onclick={() => (confirming = true)}>Finish game</Button>
 		{/if}
 	</section>
 {/if}
-
-<style>
-	.setup,
-	.live {
-		display: grid;
-		gap: 14px;
-	}
-	.table {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 10px;
-	}
-	.team {
-		display: grid;
-		gap: 8px;
-		padding: 12px;
-		border-radius: var(--radius);
-		background: color-mix(in srgb, currentColor 9%, var(--surface));
-	}
-	.team.red {
-		color: var(--red);
-	}
-	.team.blue {
-		color: var(--blue);
-	}
-	.team-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-	h2 {
-		margin: 0;
-		font-size: 13px;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-	}
-	.icon {
-		border: 0;
-		background: none;
-		color: inherit;
-		font-size: 18px;
-		cursor: pointer;
-	}
-	.seat {
-		display: grid;
-		gap: 2px;
-		min-height: 58px;
-		padding: 8px 10px;
-		border: 2px solid transparent;
-		border-radius: 12px;
-		background: var(--surface);
-		color: var(--text);
-		font: inherit;
-		font-size: 16px;
-		font-weight: 600;
-		text-align: left;
-		cursor: pointer;
-	}
-	.seat small {
-		font-size: 11px;
-		font-weight: 600;
-		color: var(--text-2);
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-	}
-	.seat.empty span {
-		color: var(--text-2);
-		font-weight: 400;
-	}
-	.seat.selected {
-		border-color: currentColor;
-	}
-	.team.red .seat.selected {
-		border-color: var(--red);
-	}
-	.team.blue .seat.selected {
-		border-color: var(--blue);
-	}
-	.swap {
-		justify-self: center;
-		padding: 6px 14px;
-		border: 0;
-		border-radius: 999px;
-		background: var(--fill);
-		color: var(--text);
-		font: inherit;
-		font-size: 14px;
-		cursor: pointer;
-	}
-	h3 {
-		margin: 6px 0 0;
-		font-size: 15px;
-		color: var(--text-2);
-		font-weight: 600;
-	}
-	.pool {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-	}
-	.chip {
-		padding: 10px 14px;
-		border: 0;
-		border-radius: 999px;
-		background: var(--surface);
-		box-shadow: 0 0 0 1px var(--line);
-		color: var(--text);
-		font: inherit;
-		font-size: 15px;
-		cursor: pointer;
-	}
-	.chip.seated {
-		opacity: 0.35;
-	}
-	.chip.add {
-		background: var(--fill);
-		box-shadow: none;
-		color: var(--accent);
-		font-weight: 600;
-	}
-	.guest {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 10px;
-		padding: 14px;
-	}
-	.guest .row,
-	.guest .error {
-		grid-column: 1 / -1;
-		margin: 0;
-	}
-	.row {
-		display: flex;
-		gap: 8px;
-		align-items: center;
-	}
-	.row > * {
-		width: auto;
-	}
-	.go {
-		display: grid;
-		gap: 8px;
-		margin-top: 6px;
-	}
-	.big {
-		padding: 16px;
-		font-size: 18px;
-	}
-
-	.live-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-	.clock {
-		font-size: 20px;
-		font-weight: 700;
-		font-variant-numeric: tabular-nums;
-	}
-	.danger-text {
-		color: var(--bad);
-	}
-	.board {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 10px;
-	}
-	.side {
-		display: grid;
-		gap: 8px;
-	}
-	.side.red {
-		--team: var(--red);
-	}
-	.side.blue {
-		--team: var(--blue);
-	}
-	.plus {
-		display: grid;
-		align-content: center;
-		justify-items: center;
-		gap: 6px;
-		min-height: min(52vh, 420px);
-		padding: 16px 8px;
-		border: 0;
-		border-radius: 20px;
-		background: color-mix(in srgb, var(--team) 14%, var(--surface));
-		color: var(--text);
-		font: inherit;
-		cursor: pointer;
-		touch-action: manipulation;
-		user-select: none;
-		-webkit-user-select: none;
-		transition: transform 80ms ease;
-	}
-	.plus:active {
-		transform: scale(0.98);
-	}
-	.leading .plus {
-		background: color-mix(in srgb, var(--team) 26%, var(--surface));
-	}
-	.label {
-		color: var(--team);
-		font-size: 13px;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.08em;
-	}
-	.score {
-		font-size: clamp(72px, 24vw, 140px);
-		font-weight: 800;
-		line-height: 1;
-		font-variant-numeric: tabular-nums;
-	}
-	.who {
-		display: grid;
-		justify-items: center;
-		font-size: 15px;
-		font-weight: 500;
-		text-align: center;
-	}
-	.minus {
-		padding: 12px;
-		border: 0;
-		border-radius: 12px;
-		background: var(--fill);
-		color: var(--text);
-		font: inherit;
-		font-weight: 600;
-		cursor: pointer;
-		touch-action: manipulation;
-	}
-	.minus:disabled {
-		opacity: 0.4;
-		cursor: default;
-	}
-	.confirm {
-		display: grid;
-		gap: 12px;
-		padding: 16px;
-	}
-	.confirm p {
-		margin: 0;
-		font-size: 17px;
-	}
-	.confirm .error {
-		margin: 0;
-	}
-	strong.red {
-		color: var(--red);
-	}
-	strong.blue {
-		color: var(--blue);
-	}
-</style>
