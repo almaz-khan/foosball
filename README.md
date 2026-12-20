@@ -70,7 +70,7 @@ The CLI also manages:
 
 ## Develop
 
-Requires Bun 1.3 and Docker.
+Requires Bun 1.5 and Docker.
 
 ```sh
 bun install

@@ -2,7 +2,7 @@
 # `railway ssh --service foosball -- bun run src/cli.ts ...` works in production
 # (migrations, orgs, invites, members, the Mongo import).
 
-FROM oven/bun:1.3.14-slim AS build
+FROM oven/bun:1.5.0-slim AS build
 COPY --from=node:24-slim /usr/local/bin/node /usr/local/bin/node
 WORKDIR /app
 COPY package.json bun.lock ./
@@ -13,7 +13,7 @@ COPY . .
 # Railway's builders.
 RUN node node_modules/vite/bin/vite.js build
 
-FROM oven/bun:1.3.14-slim
+FROM oven/bun:1.5.0-slim
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json bun.lock ./
