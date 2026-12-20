@@ -1,0 +1,7 @@
+{
+  // Plain tsc (bun run typecheck) without the Svelte content mapper:
+  // .svelte files are svelte-check's (bun run check), and with the mapper
+  // tsc would also type-check the .svelte files inside node_modules.
+  "extends": "./tsconfig.json",
+  "contentMappers": []
+}

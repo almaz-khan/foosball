@@ -12,6 +12,7 @@
     "allowImportingTsExtensions": true,
     "types": ["bun", "$app/types"]
   },
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "include": ["src", "tests", "e2e", "playwright.config.ts", "drizzle.config.ts"],
   // shadcn's index files re-export names from <script module> blocks, which plain tsc
   // (bun run typecheck) can't see; svelte-check checks them where they're used.

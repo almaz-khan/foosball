@@ -26,7 +26,7 @@
     "e2e": "bun run build && playwright test",
     "deploy": "scripts/deploy.sh",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
-    "typecheck": "svelte-kit sync && tsc --noEmit"
+    "typecheck": "svelte-kit sync && tsc --noEmit -p tsconfig.tsc.json"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -39,22 +39,23 @@
     "@playwright/test": "^1.66.1",
     "@sveltejs/adapter-node": "^6.0.7",
     "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/ts-content-mapper": "^0.2.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "^1.5.0",
-    "bits-ui": "^2.24.2",
+    "bits-ui": "^2.24.3",
     "clsx": "^2.1.1",
     "cn": "^0.5.2",
     "drizzle-kit": "^0.31.11",
     "mode-watcher": "^1.1.0",
     "shadcn-svelte": "^1.8.2",
-    "svelte": "^5.61.1",
+    "svelte": "^5.62.0",
     "svelte-check": "^4.8.1",
     "tailwind-merge": "^3.7.3",
     "tailwind-variants": "^4.1.0",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4"
   }
 }
